@@ -9,6 +9,7 @@ import (
 	"github.com/joho/godotenv"
 	"marketplace-backend/config"
 	"marketplace-backend/handlers"
+	"marketplace-backend/middleware"
 	"marketplace-backend/models"
 )
 
@@ -35,23 +36,38 @@ func main() {
 	seedData()
     
     r := gin.Default()
-
-	r.GET("/users", handlers.GetUsers)
-	r.POST("/users", handlers.CreateUser)
-
-	r.GET("/categories", handlers.GetCategories)
-	r.POST("/categories", handlers.CreateCategory)
+	
+	auth := r.Group("/auth")
+    {
+        auth.POST("/register", handlers.Register)
+        auth.POST("/login", handlers.Login)
+    }
 
 	r.GET("/products", handlers.GetProducts)
 	r.GET("/products/:id", handlers.GetProductsByID)
-	r.POST("/products", handlers.CreateProduct)
-	r.PUT("/products/:id", handlers.UpdateProduct)
-	r.DELETE("/products/:id", handlers.DeleteProduct)
+	r.GET("/categories", handlers.GetCategories)
 
-	r.GET("/cart/:user_id", handlers.GetCart)
-	r.POST("/cart", handlers.AddToCart)
-    r.DELETE("/cart/:id", handlers.RemoveFromCart)
+	protected := r.Group("/")
+	protected.Use(middleware.AuthMiddleware())
+	{
+		protected.GET("/profile", handlers.GetProfile)
+		protected.PUT("/profile/password", handlers.ChangePassword)
 
+		protected.GET("/users", middleware.AdminMiddleware(), handlers.GetUsers)
+
+
+        protected.GET("/cart", handlers.GetCart)
+        protected.POST("/cart", handlers.AddToCart)
+        protected.DELETE("/cart/:id", handlers.RemoveFromCart)
+
+
+        protected.POST("/products", middleware.AdminMiddleware(), handlers.CreateProduct)
+        protected.PUT("/products/:id", middleware.AdminMiddleware(), handlers.UpdateProduct)
+        protected.DELETE("/products/:id", middleware.AdminMiddleware(), handlers.DeleteProduct)
+
+		protected.POST("/categories", middleware.AdminMiddleware(), handlers.CreateCategory)
+	}
+	
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
