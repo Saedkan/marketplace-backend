@@ -56,7 +56,7 @@ func main() {
 		protected.GET("/users", middleware.AdminMiddleware(), handlers.GetUsers)
 
 
-        protected.GET("/cart", handlers.GetCart)
+        protected.GET("/cart", handlers.GetMyCart)
         protected.POST("/cart", handlers.AddToCart)
         protected.DELETE("/cart/:id", handlers.RemoveFromCart)
 
@@ -67,7 +67,7 @@ func main() {
 
 		protected.POST("/categories", middleware.AdminMiddleware(), handlers.CreateCategory)
 	}
-	
+
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
